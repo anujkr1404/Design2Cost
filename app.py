@@ -15,6 +15,17 @@ st.markdown("""<style>
 .hero{background:linear-gradient(115deg,#14263F,#28577A);border-radius:18px;padding:26px;color:white;margin-bottom:18px;}
 .hero h1{color:white;margin:0;} .hero p{color:#E3EDF8;margin-bottom:0;}
 [data-testid="stMetric"]{background:#fff;border:1px solid #CFDAE6;border-top:3px solid #2B6C9C;border-radius:12px;padding:15px;box-shadow:0 4px 12px rgba(20,44,70,.045);}
+/* Keep full values visible at any viewport width; Streamlit metrics otherwise ellipsize. */
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] > div {
+    white-space:normal!important; overflow:visible!important; text-overflow:clip!important;
+    overflow-wrap:anywhere; word-break:normal; line-height:1.22!important;
+    font-size:clamp(1.15rem, 1.7vw, 1.8rem)!important;
+}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p {
+    white-space:normal!important; overflow:visible!important; text-overflow:clip!important;
+    overflow-wrap:anywhere;
+}
+[data-testid="stMetric"]{min-height:126px; height:auto!important;}
 </style><div class="hero"><small>ENGINEERING INTELLIGENCE / PROOF OF CONCEPT</small><h1>Design2Cost AI</h1><p>From validated technical drawing to interactive CAD and explainable manufacturing estimate.</p></div>""",unsafe_allow_html=True)
 st.info("DEMO • deterministic CAD and cost calculations. No LLM or supplier APIs. Supported format: labeled orthographic vector PDFs for open-top enclosures and L-shaped motor mounting brackets.")
 with st.sidebar:
@@ -89,14 +100,18 @@ with st.expander("Edit material and manufacturing rate tables",expanded=True):
     defaults=material_defaults(spec.material)
     material_table=st.data_editor(pd.DataFrame(defaults),hide_index=True,width="stretch",num_rows="dynamic",
         key="material_catalog_"+("|".join(row[MATERIAL_NAME] for row in defaults)),
-        column_config={DENSITY:st.column_config.NumberColumn(DENSITY,min_value=0.,format="%.2f"),
-                       PRICE:st.column_config.NumberColumn(PRICE,min_value=0.,format="%.2f")})
+        column_config={MATERIAL_NAME:st.column_config.TextColumn(MATERIAL_NAME,width="medium"),
+                       DENSITY:st.column_config.NumberColumn(DENSITY,min_value=0.,format="%.2f",width="medium"),
+                       PRICE:st.column_config.NumberColumn(PRICE,min_value=0.,format="%.2f",width="medium"),
+                       SOURCE:st.column_config.TextColumn(SOURCE,width="large")})
     st.markdown("**Manufacturing process rates**")
     st.caption("Rates follow the stated unit. Additional processes such as welding, coating and fasteners are not inferred by this demo.")
     missing_bend_test=choice=="Missing bending rate (test)"
     process_defaults=json.loads((ROOT/"data"/"rates_missing_bending.json").read_text()) if missing_bend_test else PROCESS_DEFAULTS
     process_table=st.data_editor(pd.DataFrame(process_defaults),hide_index=True,width="stretch",key="process_catalog_missing_bend" if missing_bend_test else "process_catalog",
-        disabled=[OPERATION,UNIT],column_config={RATE:st.column_config.NumberColumn(RATE,min_value=0.,format="%.2f")})
+        disabled=[OPERATION,UNIT],column_config={OPERATION:st.column_config.TextColumn(OPERATION,width="medium"),
+          UNIT:st.column_config.TextColumn(UNIT,width="small"),RATE:st.column_config.NumberColumn(RATE,min_value=0.,format="%.2f",width="medium"),
+          SOURCE:st.column_config.TextColumn(SOURCE,width="large")})
     st.caption("An explicit zero is allowed for a waived operation. Clear a rate to mark it unknown. Replace the sample source with your supplier or shop-rate reference. Edits apply to this browser session.")
 material_rows=material_table.to_dict("records")
 process_rows=process_table.to_dict("records")
@@ -110,7 +125,7 @@ metrics[3].metric("Estimated total",f"₹{cost['total']:,.2f}" if cost["total"] 
 if cost["missing_inputs"]:
     st.error("Incomplete estimate — supply: "+", ".join(cost["missing_inputs"])+". No complete estimate until all required inputs are provided.")
     st.info(f"Known subtotal only: ₹{cost['known_subtotal']:,.2f}. This is not a final estimate.")
-st.dataframe(pd.DataFrame(cost["rows"]),hide_index=True,width="stretch")
+st.dataframe(pd.DataFrame(cost["rows"]),hide_index=True,width="stretch",column_config={"Operation":st.column_config.TextColumn("Operation",width="medium"),"Status":st.column_config.TextColumn("Status",width="medium")})
 st.caption(f"Calculated {cost['bend_count']} bend operation(s) from the supported design family. This is not general bend recognition.")
 st.warning("Square-corner idealization. Sheet area is solid volume / thickness; cutting uses an approximate flat blank perimeter and relevant hole/slot paths. Real manufacturing requires bend allowance, corner reliefs, joint design, tolerances and verified shop rates.")
 report={"drawing":filename,"specification":asdict(spec),"validation":evidence,"rates":asdict(rates),"estimate":cost,
