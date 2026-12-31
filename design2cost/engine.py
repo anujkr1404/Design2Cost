@@ -58,12 +58,13 @@ def preview(solid, show_axes=True):
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
         facecolor=colors,flatshading=True,lighting=dict(ambient=1,diffuse=0,specular=0,fresnel=0),
         name="Validated CAD solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
-    fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
-        scene=dict(xaxis=dict(title="Width (mm)",visible=show_axes,showbackground=False),
-                   yaxis=dict(title="Depth (mm)",visible=show_axes,showbackground=False),
-                   zaxis=dict(title="Height (mm)",visible=show_axes,showbackground=False),
-                   bgcolor="rgba(0,0,0,0)",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="perspective"))),
-        paper_bgcolor="rgba(0,0,0,0)")
+    axis=dict(visible=show_axes,showbackground=False,gridcolor="#405269",zerolinecolor="#8496AB",tickfont=dict(color="#CFD9E5"),title=dict(font=dict(color="#E2EAF4")))
+    fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,font=dict(color="#E2EAF4"),
+        scene=dict(xaxis={**axis,"title":dict(text="Width (mm)",font=dict(color="#E2EAF4"))},
+                   yaxis={**axis,"title":dict(text="Depth (mm)",font=dict(color="#E2EAF4"))},
+                   zaxis={**axis,"title":dict(text="Height (mm)",font=dict(color="#E2EAF4"))},
+                   bgcolor="#202D3E",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="perspective"))),
+        paper_bgcolor="#202D3E")
     return fig
 
 def export(solid,fmt):

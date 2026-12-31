@@ -10,10 +10,10 @@ from design2cost.engine import construct, preview, export, estimate, Rates, MATE
 ROOT=Path(__file__).parent
 st.set_page_config(page_title="Design2Cost AI | Engineering PoC",page_icon="📐",layout="wide")
 st.markdown("""<style>
-.stApp {background:linear-gradient(125deg,#eef6ff 0%,#f5f1fa 48%,#e5f8f5 100%); color:#142c46;}
-.hero{background:linear-gradient(115deg,#142c46,#176e84);border-radius:18px;padding:26px;color:white;margin-bottom:18px;}
-.hero h1{color:white;margin:0;} .hero p{color:#dcf5ff;margin-bottom:0;}
-[data-testid="stMetric"]{background:#fff;border:1px solid #dce7ef;border-radius:12px;padding:15px;}
+.stApp {background:#F3F6FA; color:#17283D;}
+.hero{background:linear-gradient(115deg,#14263F,#28577A);border-radius:18px;padding:26px;color:white;margin-bottom:18px;}
+.hero h1{color:white;margin:0;} .hero p{color:#E3EDF8;margin-bottom:0;}
+[data-testid="stMetric"]{background:#fff;border:1px solid #CFDAE6;border-top:3px solid #2B6C9C;border-radius:12px;padding:15px;box-shadow:0 4px 12px rgba(20,44,70,.045);}
 </style><div class="hero"><small>ENGINEERING INTELLIGENCE / PROOF OF CONCEPT</small><h1>Design2Cost AI</h1><p>From validated technical drawing to interactive CAD and explainable manufacturing estimate.</p></div>""",unsafe_allow_html=True)
 st.info("DEMO • deterministic CAD and cost calculations. No LLM or supplier APIs. Supported format: labeled orthographic vector PDFs for open-top enclosures and L-shaped motor mounting brackets.")
 with st.sidebar:
