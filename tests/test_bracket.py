@@ -53,7 +53,7 @@ def test_finish_is_visual_only():
     from design2cost.engine import preview
     p=Path(__file__).resolve().parents[1]/"data/motor_mount_bracket.pdf"
     b,_=read_design(p.read_bytes()); solid=construct(b)
-    steel=preview(solid,"Satin steel")
+    steel=preview(solid,"Satin steel",False)
     blue=preview(solid,"Anodized blue",True)
     assert steel.data[0].facecolor!=blue.data[0].facecolor
     assert steel.data[0].x==blue.data[0].x

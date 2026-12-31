@@ -31,7 +31,7 @@ def construct(spec: Enclosure):
         raise DrawingError("CAD volume disagrees with the independent geometry formula.")
     return solid
 
-def preview(solid, finish="Satin steel", show_axes=False):
+def preview(solid, finish="Original teal", show_axes=True):
     """Render exact CAD triangles with deterministic face shading and true B-rep edges.
 
     Browser-computed triangle normals can create exaggerated triangular lighting
@@ -44,8 +44,8 @@ def preview(solid, finish="Satin steel", show_axes=False):
     x,y,z=zip(*points)
     i,j,k=zip(*triangles)
     light=(-.32,-.60,.73)
-    palette={"Satin steel":((210,224,234),(84,103,120)), "Anodized blue":((91,169,239),(23,71,130)), "Graphite":((148,166,181),(47,58,75))}
-    bright, dark=palette.get(finish,palette["Satin steel"])
+    palette={"Original teal":((73,173,196),(15,65,84)), "Satin steel":((210,224,234),(84,103,120)), "Anodized blue":((91,169,239),(23,71,130)), "Graphite":((148,166,181),(47,58,75))}
+    bright, dark=palette.get(finish,palette["Original teal"])
     colors=[]
     for ia,ib,ic in triangles:
         a,b,c=points[ia],points[ib],points[ic]
@@ -67,13 +67,13 @@ def preview(solid, finish="Satin steel", show_axes=False):
         for p in points_on_edge:
             ex.append(p.x); ey.append(p.y); ez.append(p.z)
         ex.append(None); ey.append(None); ez.append(None)
-    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#354b61",width=2),
+    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#243e52",width=2),
         hoverinfo="skip",showlegend=False,name="CAD edges"))
     fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
         scene=dict(xaxis=dict(title="Width (mm)",visible=show_axes,showbackground=False),
                    yaxis=dict(title="Depth (mm)",visible=show_axes,showbackground=False),
                    zaxis=dict(title="Height (mm)",visible=show_axes,showbackground=False),
-                   bgcolor="#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.65,y=-1.9,z=1.45),projection=dict(type="orthographic"))),
+                   bgcolor="#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="orthographic"))),
         paper_bgcolor="#F4F7FC")
     return fig
 
