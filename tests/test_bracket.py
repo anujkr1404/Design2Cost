@@ -35,3 +35,16 @@ def test_bracket_missing_dimensions(tmp_path):
     make_bracket(p,omit="THICKNESS")
     with pytest.raises(DrawingError,match="THICKNESS"):
         read_design(p.read_bytes())
+
+def test_preview_has_uniform_planar_color_and_true_edges():
+    from design2cost.engine import preview
+    p=Path(__file__).resolve().parents[1]/"data/motor_mount_bracket.pdf"
+    b,_=read_design(p.read_bytes())
+    fig=preview(construct(b))
+    mesh=fig.data[0]
+    face_indices=[n for n,(a,c,d) in enumerate(zip(mesh.i,mesh.j,mesh.k))
+                  if all(abs(mesh.z[i]-b.thickness)<1e-6 for i in (a,c,d))]
+    assert len(face_indices)>10
+    assert len({mesh.facecolor[i] for i in face_indices})==1
+    assert mesh.lighting.ambient==1 and mesh.lighting.diffuse==0
+    assert len(fig.data[1].x)>30

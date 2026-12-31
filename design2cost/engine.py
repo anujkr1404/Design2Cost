@@ -32,15 +32,43 @@ def construct(spec: Enclosure):
     return solid
 
 def preview(solid):
-    vertices, triangles=solid.val().tessellate(.15)
-    x,y,z=zip(*(v.toTuple() for v in vertices))
+    """Render exact CAD triangles with deterministic face shading and true B-rep edges.
+
+    Browser-computed triangle normals can create exaggerated triangular lighting
+    artifacts around small openings. Planar triangles now receive the same
+    color, independent of their shape, and the real solid is not altered.
+    """
+    shape=solid.val()
+    vertices, triangles=shape.tessellate(.08, .06)
+    points=[v.toTuple() for v in vertices]
+    x,y,z=zip(*points)
     i,j,k=zip(*triangles)
+    light=(-.32,-.60,.73)
+    colors=[]
+    for ia,ib,ic in triangles:
+        a,b,c=points[ia],points[ib],points[ic]
+        u=tuple(bb-aa for aa,bb in zip(a,b)); v=tuple(cc-aa for aa,cc in zip(a,c))
+        n=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+        length=math.sqrt(sum(nn*nn for nn in n))
+        dot=sum(nn*ll for nn,ll in zip(n,light))/length if length>1e-12 else 0
+        brightness=.55+.45*max(0,dot)
+        colors.append("rgb(%d,%d,%d)" % tuple(round(c*brightness) for c in (118,195,214)))
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
-        color="#2b8ca7",flatshading=True,lighting=dict(ambient=.55,diffuse=.85,specular=.5),
-        name="Parametric solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
-    fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),
+        facecolor=colors,flatshading=True,lighting=dict(ambient=1,diffuse=0,specular=0,fresnel=0),
+        name="Validated CAD solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
+    # Show topology, not triangle edges. These points are sampled from the actual
+    # CAD edges, including the circular and rounded slot boundaries.
+    ex=[]; ey=[]; ez=[]
+    for edge in shape.Edges():
+        points_on_edge,_=edge.sample(2 if edge.geomType()=="LINE" else 80)
+        for p in points_on_edge:
+            ex.append(p.x); ey.append(p.y); ez.append(p.z)
+        ex.append(None); ey.append(None); ez.append(None)
+    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#28566b",width=3),
+        hoverinfo="skip",showlegend=False,name="CAD edges"))
+    fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
         scene=dict(xaxis_title="Width (mm)",yaxis_title="Depth (mm)",zaxis_title="Height (mm)",
-                   aspectmode="data",camera=dict(eye=dict(x=1.3,y=-1.7,z=1.8))),
+                   aspectmode="data",camera=dict(eye=dict(x=.55,y=-1.85,z=1.6),projection=dict(type="orthographic"))),
         paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
