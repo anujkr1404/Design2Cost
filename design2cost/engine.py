@@ -68,13 +68,13 @@ def preview(solid, finish="Original teal", show_axes=True):
             ex.append(p.x); ey.append(p.y); ez.append(p.z)
         ex.append(None); ey.append(None); ez.append(None)
     fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#243e52",width=2),
-        hoverinfo="skip",showlegend=False,name="CAD edges"))
+        hoverinfo="skip",showlegend=False,visible=finish!="Original teal",name="CAD edges"))
     fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
         scene=dict(xaxis=dict(title="Width (mm)",visible=show_axes,showbackground=False),
                    yaxis=dict(title="Depth (mm)",visible=show_axes,showbackground=False),
                    zaxis=dict(title="Height (mm)",visible=show_axes,showbackground=False),
-                   bgcolor="#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="orthographic"))),
-        paper_bgcolor="#F4F7FC")
+                   bgcolor="rgba(0,0,0,0)" if finish=="Original teal" else "#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="perspective" if finish=="Original teal" else "orthographic"))),
+        paper_bgcolor="rgba(0,0,0,0)" if finish=="Original teal" else "#F4F7FC")
     return fig
 
 def export(solid,fmt):
