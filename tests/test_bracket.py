@@ -60,3 +60,25 @@ def test_axes_are_visual_only():
     assert off.data[0].i==on.data[0].i
     assert off.layout.scene.xaxis.visible is False
     assert on.layout.scene.xaxis.visible is True
+
+
+def test_exact_hover_measurements():
+    from design2cost.engine import edge_measurements, preview
+    from design2cost.drawing import Enclosure
+    b=Bracket()
+    solid=construct(b)
+    items=edge_measurements(solid)
+    labels=[label for _,label in items]
+    assert any("Overall width<br>Length: 140.00 mm" in label for label in labels)
+    assert any("Overall depth<br>Length: 100.00 mm" in label for label in labels)
+    assert any("Radius: 19.00 mm" in label and "Diameter: 38.00 mm" in label for label in labels)
+    assert any("Radius: 3.50 mm" in label and "Diameter: 7.00 mm" in label for label in labels)
+    assert any("Overall length: 32.00 mm" in label and "Width: 10.00 mm" in label and "End radius: 5.00 mm" in label for label in labels)
+    assert all(len(points)>=5 for points,_ in items)
+    fig=preview(solid,True,True)
+    assert fig.data[0].hoverinfo=="skip"
+    assert len(fig.data)==2
+    assert fig.data[1].hovertemplate=="%{text}<extra></extra>"
+    assert len(preview(solid,True,False).data)==1
+    other=edge_measurements(construct(Enclosure(hole_diameter=8)))
+    assert any("Diameter: 8.00 mm" in label and "Radius: 4.00 mm" in label for _,label in other)

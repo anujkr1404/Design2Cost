@@ -31,7 +31,65 @@ def construct(spec: Enclosure):
         raise DrawingError("CAD volume disagrees with the independent geometry formula.")
     return solid
 
-def preview(solid, show_axes=True):
+def edge_measurements(solid):
+    """Read exact lengths and opening sizes from the CAD topology, not the mesh."""
+    shape=solid.val()
+    bounds=shape.BoundingBox()
+    face_counts={}
+    cutouts={}
+    for face in shape.Faces():
+        for edge in face.Edges():
+            key=edge.hashCode()
+            face_counts[key]=face_counts.get(key,0)+1
+        if face.geomType()!="PLANE":
+            continue
+        for wire in face.innerWires():
+            edges=wire.Edges()
+            radii=[e.radius() for e in edges if e.geomType()=="CIRCLE"]
+            if len(edges)==1 and len(radii)==1:
+                r=radii[0]
+                description=f"Circular opening<br>Diameter: {2*r:.2f} mm<br>Radius: {r:.2f} mm"
+            elif len(edges)==4 and len(radii)==2 and all(e.geomType() in ("LINE","CIRCLE") for e in edges) and math.isclose(radii[0],radii[1],abs_tol=1e-6):
+                box=wire.BoundingBox()
+                dims=sorted([box.xlen,box.ylen,box.zlen],reverse=True)
+                description=f"Slotted cutout<br>Overall length: {dims[0]:.2f} mm<br>Width: {dims[1]:.2f} mm<br>End radius: {radii[0]:.2f} mm"
+            else:
+                continue
+            for edge in edges:
+                cutouts[edge.hashCode()]=description
+    results=[]
+    for edge in shape.Edges():
+        key=edge.hashCode()
+        # Ignore single-face seams that are not a material boundary.
+        if face_counts.get(key,0)<2:
+            continue
+        length=edge.Length()
+        if length<1e-7:
+            continue
+        kind=edge.geomType()
+        label=cutouts.get(key)
+        if label is None:
+            if kind=="LINE":
+                b=edge.BoundingBox()
+                spans=(b.xlen,b.ylen,b.zlen)
+                axis=max(range(3),key=lambda n: spans[n])
+                names=("Overall width","Overall depth","Overall height")
+                extent=(bounds.xlen,bounds.ylen,bounds.zlen)[axis]
+                name=names[axis] if math.isclose(length,extent,abs_tol=1e-5) and math.isclose(length,spans[axis],abs_tol=1e-5) else "Straight edge"
+                label=f"{name}<br>Length: {length:.2f} mm"
+            elif kind=="CIRCLE":
+                r=edge.radius()
+                label=f"Circular edge<br>Radius: {r:.2f} mm<br>Diameter: {2*r:.2f} mm<br>Arc length: {length:.2f} mm"
+            else:
+                label=f"{kind.title()} edge<br>Length: {length:.2f} mm"
+        elif label.startswith("Slotted"):
+            label+=f"<br>Hovered edge length: {length:.2f} mm"
+        n=max(5,min(160,math.ceil(length/1.25)+1))
+        points=[edge.positionAt(i/(n-1)).toTuple() for i in range(n)]
+        results.append((points,label))
+    return results
+
+def preview(solid, show_axes=True, show_measurements=False):
     """Render exact CAD triangles with deterministic face shading.
 
     Browser-computed triangle normals can create exaggerated triangular lighting
@@ -57,8 +115,18 @@ def preview(solid, show_axes=True):
         colors.append("rgb(%d,%d,%d)" % tuple(round(lo+(hi-lo)*shade) for hi,lo in zip(bright,dark)))
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
         facecolor=colors,flatshading=True,lighting=dict(ambient=1,diffuse=0,specular=0,fresnel=0),
-        name="Validated CAD solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
-    axis=dict(visible=show_axes,showbackground=False,gridcolor="#405269",zerolinecolor="#8496AB",tickfont=dict(color="#CFD9E5"),title=dict(font=dict(color="#E2EAF4")))
+        name="Validated CAD solid",hoverinfo="skip" if show_measurements else None,hovertemplate=None if show_measurements else "X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
+    if show_measurements:
+        mx,my,mz,labels=[],[],[],[]
+        for points,label in edge_measurements(solid):
+            for xx,yy,zz in points:
+                mx.append(xx); my.append(yy); mz.append(zz); labels.append(label)
+            mx.append(None); my.append(None); mz.append(None); labels.append("")
+        fig.add_trace(go.Scatter3d(x=mx,y=my,z=mz,mode="lines+markers",
+            line=dict(color="#7FA9C7",width=2),marker=dict(color="#7FA9C7",size=2.5,opacity=.65),
+            text=labels,hovertemplate="%{text}<extra></extra>",name="CAD edge measurements",
+            hoverlabel=dict(bgcolor="#14263F",font=dict(color="#FFFFFF",size=14))))
+    axis=dict(visible=show_axes,showspikes=False,showbackground=False,gridcolor="#405269",zerolinecolor="#8496AB",tickfont=dict(color="#CFD9E5"),title=dict(font=dict(color="#E2EAF4")))
     fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,font=dict(color="#E2EAF4"),
         scene=dict(xaxis={**axis,"title":dict(text="Width (mm)",font=dict(color="#E2EAF4"))},
                    yaxis={**axis,"title":dict(text="Depth (mm)",font=dict(color="#E2EAF4"))},

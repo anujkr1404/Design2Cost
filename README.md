@@ -19,7 +19,7 @@ Open http://localhost:8502. No API keys or online service are needed.
 - Incomplete drawing: missing thickness, so no model or cost is generated.
 - Conflicting drawing: an actual vector hole is offset from its labeled location; the validation gate rejects it.
 
-Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation, inspect extracted evidence, change the illustrative pricing assumptions, and download STEP, STL or JSON evidence report. No automatic external data transmission.
+Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation. Enable **Hover to measure edges and cutouts** in the CAD section and hover over a highlighted edge for its actual CAD length or a circular hole's diameter and radius, or a slot's overall length, width and end radius. All dimensions are in millimeters; values come from exact solid topology, not screen pixels. Disable the overlay for an uncluttered preview. Inspect extracted evidence, change the illustrative pricing assumptions, and download STEP, STL or JSON evidence report. No automatic external data transmission.
 
 ## Pipeline
 
