@@ -55,3 +55,9 @@ Automated tests cover extraction, alternate and novel dimensions, missing and co
 ## Limits and next stage
 
 The square-corner idealized enclosure is **not manufacturing-ready**. Bend radius, flat patterns, bend allowances, corner reliefs, joining, tolerances, tooling, coating, verified supplier rates and tax are missing. Arbitrary technical drawing reconstruction is not solved by this constrained demo. After confirming the core workflow, expand format support and validated feature recognition, then integrate configurable LLMs and scoped agent tools with human review. No claims of AI accuracy, full auto reconstruction, or live quotations yet.
+
+## Second design: motor mounting bracket
+
+The meeting-ready default is now an L-profile mounting bracket (140 × 100 × 90 mm, 6 mm mild steel) with a central 38 mm circular motor opening, four 7 mm face mounting holes, two 32 × 10 mm slotted base holes and one 90° idealized bend. Its separate vector drawing contains front, top and right profiles; labeled dimensions are cross-checked against the drawn outlines, circles, slots and L-profile. The CAD kernel creates a real solid, subtracts the seven openings, and verifies volume and envelope against independent calculations. Select the original enclosure sample whenever needed.
+
+The bracket's cost model uses a rectangular idealized blank perimeter plus hole and slot perimeters, one bend, material weight and editable shop-rate assumptions. Both geometries are explicitly limited to the synthetic, documented drawing conventions. This is not a general mechanical CAD reconstruction engine or a structural/load analysis tool.

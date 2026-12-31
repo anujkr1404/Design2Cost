@@ -6,10 +6,13 @@ import math
 import cadquery as cq
 import plotly.graph_objects as go
 from .drawing import Enclosure, DrawingError
+from .bracket import Bracket, construct_bracket
 
 MATERIALS={"Mild steel": (7850,85), "Aluminium": (2700,260)}
 
 def construct(spec: Enclosure):
+    if isinstance(spec, Bracket):
+        return construct_bracket(spec)
     spec.validate()
     w,d,h,t=spec.width,spec.depth,spec.height,spec.thickness
     outer=cq.Workplane("XY").box(w,d,h,centered=(True,True,False))
@@ -35,7 +38,7 @@ def preview(solid):
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
         color="#2b8ca7",flatshading=True,lighting=dict(ambient=.55,diffuse=.85,specular=.5),
         name="Parametric solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
-    fig.update_layout(height=470,margin=dict(l=0,r=0,b=0,t=0),
+    fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),
         scene=dict(xaxis_title="Width (mm)",yaxis_title="Depth (mm)",zaxis_title="Height (mm)",
                    aspectmode="data",camera=dict(eye=dict(x=1.3,y=-1.7,z=1.8))),
         paper_bgcolor="rgba(0,0,0,0)")
@@ -63,11 +66,12 @@ def estimate(spec,solid,rates):
     sheet_area=v/spec.thickness/1e6
     waste_kg=net_kg*(1+rates.waste_pct/100)
     # Idealized cross-blank perimeter + circular base holes; an estimate, not a cut program.
-    cutting_mm=2*(spec.width+spec.depth)+8*(spec.height-spec.thickness)+spec.hole_count*math.pi*spec.hole_diameter
+    cutting_mm=spec.cutting_mm if isinstance(spec,Bracket) else 2*(spec.width+spec.depth)+8*(spec.height-spec.thickness)+spec.hole_count*math.pi*spec.hole_diameter
+    bends=1 if isinstance(spec,Bracket) else 4
     rows=[
         {"Operation":"Material incl. waste","Quantity":round(waste_kg,5),"Unit":"kg","Rate (INR)":rates.material_per_kg,"Cost (INR)":round(waste_kg*rates.material_per_kg,2)},
         {"Operation":"Laser cutting estimate","Quantity":round(cutting_mm,3),"Unit":"mm","Rate (INR)":rates.laser_per_mm,"Cost (INR)":round(cutting_mm*rates.laser_per_mm,2)},
-        {"Operation":"Bending","Quantity":4,"Unit":"bends","Rate (INR)":rates.bend_per_operation,"Cost (INR)":round(4*rates.bend_per_operation,2)},
+        {"Operation":"Bending","Quantity":bends,"Unit":"bends","Rate (INR)":rates.bend_per_operation,"Cost (INR)":round(bends*rates.bend_per_operation,2)},
         {"Operation":"Setup / labour","Quantity":1,"Unit":"job","Rate (INR)":rates.setup_labor,"Cost (INR)":round(rates.setup_labor,2)}
     ]
     return {"volume_mm3":v,"sheet_area_m2":sheet_area,"net_kg":net_kg,"material_kg":waste_kg,
