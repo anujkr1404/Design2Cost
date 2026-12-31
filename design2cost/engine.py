@@ -31,8 +31,8 @@ def construct(spec: Enclosure):
         raise DrawingError("CAD volume disagrees with the independent geometry formula.")
     return solid
 
-def preview(solid, finish="Original teal", show_axes=True):
-    """Render exact CAD triangles with deterministic face shading and true B-rep edges.
+def preview(solid, show_axes=True):
+    """Render exact CAD triangles with deterministic face shading.
 
     Browser-computed triangle normals can create exaggerated triangular lighting
     artifacts around small openings. Planar triangles now receive the same
@@ -44,8 +44,7 @@ def preview(solid, finish="Original teal", show_axes=True):
     x,y,z=zip(*points)
     i,j,k=zip(*triangles)
     light=(-.32,-.60,.73)
-    palette={"Original teal":((73,173,196),(15,65,84)), "Satin steel":((210,224,234),(84,103,120)), "Anodized blue":((91,169,239),(23,71,130)), "Graphite":((148,166,181),(47,58,75))}
-    bright, dark=palette.get(finish,palette["Original teal"])
+    bright, dark=(220,222,225),(91,96,102)
     colors=[]
     for ia,ib,ic in triangles:
         a,b,c=points[ia],points[ib],points[ic]
@@ -59,22 +58,12 @@ def preview(solid, finish="Original teal", show_axes=True):
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
         facecolor=colors,flatshading=True,lighting=dict(ambient=1,diffuse=0,specular=0,fresnel=0),
         name="Validated CAD solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
-    # Show topology, not triangle edges. These points are sampled from the actual
-    # CAD edges, including the circular and rounded slot boundaries.
-    ex=[]; ey=[]; ez=[]
-    for edge in shape.Edges():
-        points_on_edge,_=edge.sample(2 if edge.geomType()=="LINE" else 80)
-        for p in points_on_edge:
-            ex.append(p.x); ey.append(p.y); ez.append(p.z)
-        ex.append(None); ey.append(None); ez.append(None)
-    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#243e52",width=2),
-        hoverinfo="skip",showlegend=False,visible=finish!="Original teal",name="CAD edges"))
     fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
         scene=dict(xaxis=dict(title="Width (mm)",visible=show_axes,showbackground=False),
                    yaxis=dict(title="Depth (mm)",visible=show_axes,showbackground=False),
                    zaxis=dict(title="Height (mm)",visible=show_axes,showbackground=False),
-                   bgcolor="rgba(0,0,0,0)" if finish=="Original teal" else "#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="perspective" if finish=="Original teal" else "orthographic"))),
-        paper_bgcolor="rgba(0,0,0,0)" if finish=="Original teal" else "#F4F7FC")
+                   bgcolor="rgba(0,0,0,0)",aspectmode="data",camera=dict(eye=dict(x=.75,y=-1.85,z=1.55),projection=dict(type="perspective"))),
+        paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
 def export(solid,fmt):

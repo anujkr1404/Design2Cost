@@ -36,7 +36,7 @@ def test_bracket_missing_dimensions(tmp_path):
     with pytest.raises(DrawingError,match="THICKNESS"):
         read_design(p.read_bytes())
 
-def test_preview_has_uniform_planar_color_and_true_edges():
+def test_preview_has_uniform_planar_color():
     from design2cost.engine import preview
     p=Path(__file__).resolve().parents[1]/"data/motor_mount_bracket.pdf"
     b,_=read_design(p.read_bytes())
@@ -47,16 +47,16 @@ def test_preview_has_uniform_planar_color_and_true_edges():
     assert len(face_indices)>10
     assert len({mesh.facecolor[i] for i in face_indices})==1
     assert mesh.lighting.ambient==1 and mesh.lighting.diffuse==0
-    assert len(fig.data[1].x)>30
+    assert len(fig.data)==1
 
-def test_finish_is_visual_only():
+def test_axes_are_visual_only():
     from design2cost.engine import preview
     p=Path(__file__).resolve().parents[1]/"data/motor_mount_bracket.pdf"
     b,_=read_design(p.read_bytes()); solid=construct(b)
-    steel=preview(solid,"Satin steel",False)
-    blue=preview(solid,"Anodized blue",True)
-    assert steel.data[0].facecolor!=blue.data[0].facecolor
-    assert steel.data[0].x==blue.data[0].x
-    assert steel.data[0].i==blue.data[0].i
-    assert steel.layout.scene.xaxis.visible is False
-    assert blue.layout.scene.xaxis.visible is True
+    off=preview(solid,False)
+    on=preview(solid,True)
+    assert off.data[0].facecolor==on.data[0].facecolor
+    assert off.data[0].x==on.data[0].x
+    assert off.data[0].i==on.data[0].i
+    assert off.layout.scene.xaxis.visible is False
+    assert on.layout.scene.xaxis.visible is True
