@@ -9,7 +9,7 @@ from design2cost.engine import construct, preview, export, estimate
 from design2cost.catalog import material_defaults, PROCESS_DEFAULTS, resolve_rates, MATERIAL_NAME, DENSITY, PRICE, SOURCE, OPERATION, UNIT, RATE
 
 ROOT=Path(__file__).parent
-st.set_page_config(page_title="Design2Cost AI | Engineering PoC",page_icon="📐",layout="wide")
+st.set_page_config(page_title="Design2Cost | Engineering PoC",page_icon="📐",layout="wide")
 st.markdown("""<style>
 .stApp {background:#F3F6FA; color:#17283D;}
 .hero{background:linear-gradient(115deg,#14263F,#28577A);border-radius:18px;padding:26px;color:white;margin-bottom:18px;}
@@ -26,7 +26,7 @@ st.markdown("""<style>
     overflow-wrap:anywhere;
 }
 [data-testid="stMetric"]{min-height:126px; height:auto!important;}
-</style><div class="hero"><small>ENGINEERING INTELLIGENCE / PROOF OF CONCEPT</small><h1>Design2Cost AI</h1><p>From validated technical drawing to interactive CAD and explainable manufacturing estimate.</p></div>""",unsafe_allow_html=True)
+</style><div class="hero"><small>ENGINEERING INTELLIGENCE / PROOF OF CONCEPT</small><h1>Design2Cost</h1><p>From validated technical drawing to interactive CAD and explainable manufacturing estimate.</p></div>""",unsafe_allow_html=True)
 st.info("DEMO • deterministic CAD and cost calculations. No LLM or supplier APIs. Supported format: labeled orthographic vector PDFs for open-top enclosures and L-shaped motor mounting brackets.")
 with st.sidebar:
     st.header("1 · Input drawing")

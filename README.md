@@ -1,10 +1,10 @@
-# Design2Cost AI — engineering proof of concept
+# Design2Cost — engineering proof of concept
 
 **Local, deterministic vector-PDF-to-CAD reconstruction and manufacturing cost estimation.** Upload a supported, dimensioned engineering drawing; validate its annotations against its vector geometry; reconstruct a true 3D solid; inspect the measurements; and estimate the material and shop-operation cost from editable rates.
 
 This is the tested **phase-one proof of concept**, not a general CAD conversion or quoting system. There are no LLM, agent, search or supplier API calls in this release. All example drawings and prices are synthetic or illustrative.
 
-![Design2Cost AI overview](docs/screenshots/01-overview.png)
+![Design2Cost overview](docs/screenshots/01-overview.png)
 
 The dashboard shows the input selector, scope, validation status and the original drawing. This entire demo runs locally.
 
@@ -22,11 +22,11 @@ The dashboard shows the input selector, scope, validation status and the origina
 
 ## Quick start
 
-Requires Python 3.11 or 3.12, Git and [uv](https://docs.astral.sh/uv/). Clone the private repository using an authorized GitHub account:
+Requires Python 3.11 or 3.12, Git and [uv](https://docs.astral.sh/uv/). Clone the repository:
 
 ```bash
-git clone https://github.com/anujkr1404/Design2Cost-AI.git
-cd Design2Cost-AI
+git clone https://github.com/anujkr1404/Design2Cost.git
+cd Design2Cost
 uv run --locked streamlit run app.py --server.port 8502
 ```
 
@@ -174,7 +174,7 @@ Illustrative defaults: mild steel 7,850 kg/m³ at ₹85/kg; aluminium 2,700 kg/m
 ## Project structure and testing
 
 ```text
-Design2Cost-AI/
+Design2Cost/
 ├── app.py                  # Streamlit application
 ├── design2cost/
 │   ├── drawing.py           # Enclosure PDF generation / validation

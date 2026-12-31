@@ -363,7 +363,7 @@ wheels = [
 ]
 
 [[package]]
-name = "design2cost-ai"
+name = "design2cost"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
