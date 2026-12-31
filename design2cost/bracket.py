@@ -33,8 +33,8 @@ class Bracket:
         if any(not math.isfinite(getattr(self,a)) or not 0<getattr(self,a)<=1000 for a in FIELDS.values()):
             raise DrawingError("Bracket dimensions must be positive and at most 1000 mm.")
         w,d,h,t=self.width,self.depth,self.height,self.thickness
-        if t>=min(w/2,d/2,h/2) or self.material not in ("Mild steel","Aluminium"):
-            raise DrawingError("Invalid thickness or unsupported material.")
+        if t>=min(w/2,d/2,h/2) or not self.material.strip() or len(self.material)>100:
+            raise DrawingError("Invalid thickness or missing material specification.")
         rb=self.bolt_diameter/2; ro=self.opening/2
         if ro>=min(w/2,(h-t)/2) or self.bolt_spacing_x/2+rb>=w/2 or self.bolt_spacing_z/2+rb>=(h-t)/2:
             raise DrawingError("Upright holes intersect the boundary.")

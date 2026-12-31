@@ -156,26 +156,47 @@ def export(solid,fmt):
 
 @dataclass(frozen=True)
 class Rates:
-    material_per_kg: float
-    laser_per_mm: float=.08
-    bend_per_operation: float=25
-    setup_labor: float=100
+    material_per_kg: float | None
+    laser_per_mm: float | None=.08
+    bend_per_operation: float | None=25
+    setup_labor: float | None=100
     waste_pct: float=10
 
-def estimate(spec,solid,rates):
+_DEFAULT_DENSITY=object()
+
+def estimate(spec,solid,rates,*,density_kg_m3=_DEFAULT_DENSITY):
     v=solid.val().Volume()
-    density=MATERIALS[spec.material][0]
-    net_kg=v/1e9*density
+    density=MATERIALS.get(spec.material,(None,None))[0] if density_kg_m3 is _DEFAULT_DENSITY else density_kg_m3
+    def valid(value,positive=False):
+        return value is not None and math.isfinite(value) and (value>0 if positive else value>=0)
+    if not valid(density,True):
+        density=None
+    net_kg=v/1e9*density if density is not None else None
     sheet_area=v/spec.thickness/1e6
-    waste_kg=net_kg*(1+rates.waste_pct/100)
+    if not valid(rates.waste_pct) or rates.waste_pct>100:
+        raise ValueError("Material waste must be between 0 and 100%.")
+    waste_kg=net_kg*(1+rates.waste_pct/100) if net_kg is not None else None
     # Idealized cross-blank perimeter + circular base holes; an estimate, not a cut program.
     cutting_mm=spec.cutting_mm if isinstance(spec,Bracket) else 2*(spec.width+spec.depth)+8*(spec.height-spec.thickness)+spec.hole_count*math.pi*spec.hole_diameter
     bends=1 if isinstance(spec,Bracket) else 4
-    rows=[
-        {"Operation":"Material incl. waste","Quantity":round(waste_kg,5),"Unit":"kg","Rate (INR)":rates.material_per_kg,"Cost (INR)":round(waste_kg*rates.material_per_kg,2)},
-        {"Operation":"Laser cutting estimate","Quantity":round(cutting_mm,3),"Unit":"mm","Rate (INR)":rates.laser_per_mm,"Cost (INR)":round(cutting_mm*rates.laser_per_mm,2)},
-        {"Operation":"Bending","Quantity":bends,"Unit":"bends","Rate (INR)":rates.bend_per_operation,"Cost (INR)":round(bends*rates.bend_per_operation,2)},
-        {"Operation":"Setup / labour","Quantity":1,"Unit":"job","Rate (INR)":rates.setup_labor,"Cost (INR)":round(rates.setup_labor,2)}
+    assumptions=[
+        ("Material incl. waste",waste_kg,"kg",rates.material_per_kg,5),
+        ("Laser cutting estimate",cutting_mm,"mm",rates.laser_per_mm,3),
+        ("Bending",bends,"bends",rates.bend_per_operation,0),
+        ("Setup / labour",1,"job",rates.setup_labor,0),
     ]
-    return {"volume_mm3":v,"sheet_area_m2":sheet_area,"net_kg":net_kg,"material_kg":waste_kg,
-            "cutting_mm":cutting_mm,"rows":rows,"total":round(sum(r["Cost (INR)"] for r in rows),2)}
+    rows=[]; missing=[]
+    if density is None:
+        missing.append(f"Density for {spec.material}")
+    for operation,quantity,unit,rate,precision in assumptions:
+        if not valid(rate):
+            missing.append(f"{operation} rate")
+            rate=None
+        amount=round(quantity*rate,2) if quantity is not None and rate is not None else None
+        rows.append({"Operation":operation,"Quantity":round(quantity,precision) if quantity is not None else None,
+            "Unit":unit,"Rate (INR)":rate,"Cost (INR)":amount,
+            "Status":"Priced" if amount is not None else "Missing input"})
+    subtotal=round(sum(row["Cost (INR)"] for row in rows if row["Cost (INR)"] is not None),2)
+    return {"volume_mm3":v,"sheet_area_m2":sheet_area,"density_kg_m3":density,"net_kg":net_kg,"material_kg":waste_kg,
+            "cutting_mm":cutting_mm,"bend_count":bends,"rows":rows,"known_subtotal":subtotal,
+            "missing_inputs":missing,"total":subtotal if not missing else None}

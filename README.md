@@ -19,7 +19,7 @@ Open http://localhost:8502. No API keys or online service are needed.
 - Incomplete drawing: missing thickness, so no model or cost is generated.
 - Conflicting drawing: an actual vector hole is offset from its labeled location; the validation gate rejects it.
 
-Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation. Enable **Hover to measure edges and cutouts** in the CAD section and hover over a highlighted edge for its actual CAD length or a circular hole's diameter and radius, or a slot's overall length, width and end radius. All dimensions are in millimeters; values come from exact solid topology, not screen pixels. Disable the overlay for an uncluttered preview. Inspect extracted evidence, change the illustrative pricing assumptions, and download STEP, STL or JSON evidence report. No automatic external data transmission.
+Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation. Enable **Hover to measure edges and cutouts** in the CAD section and hover over a highlighted edge for its actual CAD length or a circular hole's diameter and radius, or a slot's overall length, width and end radius. All dimensions are in millimeters; values come from exact solid topology, not screen pixels. Disable the overlay for an uncluttered preview. Inspect extracted evidence, edit the material and manufacturing rate catalogs in section 5, and download STEP, STL or JSON evidence report. No automatic external data transmission.
 
 ## Pipeline
 
@@ -61,3 +61,12 @@ The square-corner idealized enclosure is **not manufacturing-ready**. Bend radiu
 The meeting-ready default is now an L-profile mounting bracket (140 × 100 × 90 mm, 6 mm mild steel) with a central 38 mm circular motor opening, four 7 mm face mounting holes, two 32 × 10 mm slotted base holes and one 90° idealized bend. Its separate vector drawing contains front, top and right profiles; labeled dimensions are cross-checked against the drawn outlines, circles, slots and L-profile. The CAD kernel creates a real solid, subtracts the seven openings, and verifies volume and envelope against independent calculations. Select the original enclosure sample whenever needed.
 
 The bracket's cost model uses a rectangular idealized blank perimeter plus hole and slot perimeters, one bend, material weight and editable shop-rate assumptions. Both geometries are explicitly limited to the synthetic, documented drawing conventions. This is not a general mechanical CAD reconstruction engine or a structural/load analysis tool.
+
+
+## Editable costing catalogs and incomplete estimates
+
+In section 5, edit the material catalog (exact material/grade name, density, INR/kg, and source) and the manufacturing-rate table (laser cutting INR/mm, bending INR/bend, and setup/labour INR/job). Defaults are illustrative, not sourced quotations. Enter your own approved prices and reference. Changes are session-local; the JSON report records the rate inputs and source columns.
+
+A supported vector drawing with a new material still reconstructs its geometry. The app adds an empty matching material record; until its density and/or price is supplied, the corresponding weight/cost remains unknown. A missing, nonfinite, invalid or ambiguous required rate is never replaced by zero. An explicit zero rate is valid for a waived charge. The known subtotal is displayed separately and the complete estimate is withheld until the required inputs are available.
+
+The enclosure uses four idealized bends and the supported L bracket one, verified against their design-family profiles. Arbitrary bend recognition, welds, bought-in components and surface finishing are not supported yet. Those need validated geometry or a user-approved process/quantity schedule before costing. No AI or external price service is used in this stage.

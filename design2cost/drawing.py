@@ -40,8 +40,8 @@ class Enclosure:
         if not (t+r < self.hole_inset_x < self.width/2-r and
                 t+r < self.hole_inset_y < self.depth/2-r):
             raise DrawingError("Holes overlap a wall or another hole.")
-        if self.material not in {"Mild steel", "Aluminium"}:
-            raise DrawingError("Unsupported material; use Mild steel or Aluminium.")
+        if not self.material.strip() or len(self.material)>100:
+            raise DrawingError("Provide a valid material specification.")
         return self
 
     @property

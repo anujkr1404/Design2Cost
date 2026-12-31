@@ -5,7 +5,8 @@ import pandas as pd
 import streamlit as st
 from design2cost.drawing import render_pdf, DrawingError
 from design2cost.bracket import Bracket, read_design
-from design2cost.engine import construct, preview, export, estimate, Rates, MATERIALS
+from design2cost.engine import construct, preview, export, estimate
+from design2cost.catalog import material_defaults, PROCESS_DEFAULTS, resolve_rates, MATERIAL_NAME, DENSITY, PRICE, SOURCE, OPERATION, UNIT, RATE
 
 ROOT=Path(__file__).parent
 st.set_page_config(page_title="Design2Cost AI | Engineering PoC",page_icon="📐",layout="wide")
@@ -65,22 +66,40 @@ for c,k,v in zip(cols,["Overall dimensions","Thickness",feature_label,"Material"
 if bracket:
     st.caption(f"Motor opening Ø{spec.opening:g} mm · Bolt holes Ø{spec.bolt_diameter:g} mm · Mount slots {spec.slot_length:g} × {spec.slot_width:g} mm · One 90° bend")
 st.subheader("5 · Manufacturing estimate")
-st.caption("Illustrative editable INR rates, not current supplier quotes. One part; excludes taxes, overhead, welding/joining, tooling tolerances and finishing.")
+st.caption("Illustrative INR rates, not supplier quotations. One part; excludes taxes, overhead, welding/joining, tooling tolerances and finishing.")
 with st.sidebar:
-    st.header("2 · Illustrative rates")
-    material=st.number_input("Material (INR/kg)",min_value=0.,value=float(MATERIALS[spec.material][1]),key=f"material_{spec.material}")
-    laser=st.number_input("Laser cutting (INR/mm)",min_value=0.,value=.08,step=.01)
-    bend=st.number_input("Bend (INR/operation)",min_value=0.,value=25.)
-    setup=st.number_input("Setup and labour (INR/job)",min_value=0.,value=100.)
+    st.header("2 · Costing settings")
     waste=st.number_input("Additional material waste (%)",min_value=0.,max_value=100.,value=10.)
-rates=Rates(material,laser,bend,setup,waste)
-cost=estimate(spec,solid,rates)
+    st.caption("Edit material and process rates in section 5. Blank rates are unknown, not zero.")
+with st.expander("Edit material and manufacturing rate tables",expanded=True):
+    st.markdown("**Material catalog**")
+    st.caption(f"Drawing specifies: {spec.material}. The exact material name is matched to its density and price; no substitution is made.")
+    defaults=material_defaults(spec.material)
+    material_table=st.data_editor(pd.DataFrame(defaults),hide_index=True,width="stretch",num_rows="dynamic",
+        key="material_catalog_"+("|".join(row[MATERIAL_NAME] for row in defaults)),
+        column_config={DENSITY:st.column_config.NumberColumn(DENSITY,min_value=0.,format="%.2f"),
+                       PRICE:st.column_config.NumberColumn(PRICE,min_value=0.,format="%.2f")})
+    st.markdown("**Manufacturing process rates**")
+    st.caption("Rates follow the stated unit. Additional processes such as welding, coating and fasteners are not inferred by this demo.")
+    process_table=st.data_editor(pd.DataFrame(PROCESS_DEFAULTS),hide_index=True,width="stretch",key="process_catalog",
+        disabled=[OPERATION,UNIT],column_config={RATE:st.column_config.NumberColumn(RATE,min_value=0.,format="%.2f")})
+    st.caption("An explicit zero is allowed for a waived operation. Clear a rate to mark it unknown. Replace the sample source with your supplier or shop-rate reference. Edits apply to this browser session.")
+material_rows=material_table.to_dict("records")
+process_rows=process_table.to_dict("records")
+rates,density=resolve_rates(spec.material,material_rows,process_rows,waste)
+cost=estimate(spec,solid,rates,density_kg_m3=density)
 metrics=st.columns(4)
 metrics[0].metric("Net sheet area",f"{cost['sheet_area_m2']:.5f} m²")
-metrics[1].metric("Net weight",f"{cost['net_kg']:.3f} kg")
-metrics[2].metric("Material with waste",f"{cost['material_kg']:.3f} kg")
-metrics[3].metric("Estimated total",f"₹{cost['total']:,.2f}")
+metrics[1].metric("Net weight",f"{cost['net_kg']:.3f} kg" if cost["net_kg"] is not None else "Unknown")
+metrics[2].metric("Material with waste",f"{cost['material_kg']:.3f} kg" if cost["material_kg"] is not None else "Unknown")
+metrics[3].metric("Estimated total",f"₹{cost['total']:,.2f}" if cost["total"] is not None else "Incomplete")
+if cost["missing_inputs"]:
+    st.error("Incomplete estimate — supply: "+", ".join(cost["missing_inputs"])+". No complete estimate until all required inputs are provided.")
+    st.info(f"Known subtotal only: ₹{cost['known_subtotal']:,.2f}. This is not a final estimate.")
 st.dataframe(pd.DataFrame(cost["rows"]),hide_index=True,width="stretch")
+st.caption(f"Calculated {cost['bend_count']} bend operation(s) from the supported design family. This is not general bend recognition.")
 st.warning("Square-corner idealization. Sheet area is solid volume / thickness; cutting uses an approximate flat blank perimeter and relevant hole/slot paths. Real manufacturing requires bend allowance, corner reliefs, joint design, tolerances and verified shop rates.")
-report={"drawing":filename,"specification":asdict(spec),"validation":evidence,"rates":asdict(rates),"estimate":cost,"limitations":"Concept model and illustrative rates, not manufacturing-ready CAD or supplier quotation."}
-st.download_button("Download cost and evidence report",json.dumps(report,indent=2),"design2cost-report.json",mime="application/json")
+report={"drawing":filename,"specification":asdict(spec),"validation":evidence,"rates":asdict(rates),"estimate":cost,
+        "rate_catalog":{"materials":json.loads(material_table.to_json(orient="records")),"processes":json.loads(process_table.to_json(orient="records"))},
+        "limitations":"Concept model and illustrative/user-entered rates, not manufacturing-ready CAD or supplier quotation."}
+st.download_button("Download cost and evidence report",json.dumps(report,indent=2,allow_nan=False),"design2cost-report.json",mime="application/json")
