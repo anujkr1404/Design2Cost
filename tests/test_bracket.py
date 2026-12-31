@@ -48,3 +48,15 @@ def test_preview_has_uniform_planar_color_and_true_edges():
     assert len({mesh.facecolor[i] for i in face_indices})==1
     assert mesh.lighting.ambient==1 and mesh.lighting.diffuse==0
     assert len(fig.data[1].x)>30
+
+def test_finish_is_visual_only():
+    from design2cost.engine import preview
+    p=Path(__file__).resolve().parents[1]/"data/motor_mount_bracket.pdf"
+    b,_=read_design(p.read_bytes()); solid=construct(b)
+    steel=preview(solid,"Satin steel")
+    blue=preview(solid,"Anodized blue",True)
+    assert steel.data[0].facecolor!=blue.data[0].facecolor
+    assert steel.data[0].x==blue.data[0].x
+    assert steel.data[0].i==blue.data[0].i
+    assert steel.layout.scene.xaxis.visible is False
+    assert blue.layout.scene.xaxis.visible is True

@@ -31,7 +31,7 @@ def construct(spec: Enclosure):
         raise DrawingError("CAD volume disagrees with the independent geometry formula.")
     return solid
 
-def preview(solid):
+def preview(solid, finish="Satin steel", show_axes=False):
     """Render exact CAD triangles with deterministic face shading and true B-rep edges.
 
     Browser-computed triangle normals can create exaggerated triangular lighting
@@ -44,6 +44,8 @@ def preview(solid):
     x,y,z=zip(*points)
     i,j,k=zip(*triangles)
     light=(-.32,-.60,.73)
+    palette={"Satin steel":((210,224,234),(84,103,120)), "Anodized blue":((91,169,239),(23,71,130)), "Graphite":((148,166,181),(47,58,75))}
+    bright, dark=palette.get(finish,palette["Satin steel"])
     colors=[]
     for ia,ib,ic in triangles:
         a,b,c=points[ia],points[ib],points[ic]
@@ -51,8 +53,9 @@ def preview(solid):
         n=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
         length=math.sqrt(sum(nn*nn for nn in n))
         dot=sum(nn*ll for nn,ll in zip(n,light))/length if length>1e-12 else 0
-        brightness=.55+.45*max(0,dot)
-        colors.append("rgb(%d,%d,%d)" % tuple(round(c*brightness) for c in (118,195,214)))
+        # Analytic lighting from geometry: same normal always receives the same color.
+        shade=.18+.82*(dot+1)/2
+        colors.append("rgb(%d,%d,%d)" % tuple(round(lo+(hi-lo)*shade) for hi,lo in zip(bright,dark)))
     fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
         facecolor=colors,flatshading=True,lighting=dict(ambient=1,diffuse=0,specular=0,fresnel=0),
         name="Validated CAD solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
@@ -64,12 +67,14 @@ def preview(solid):
         for p in points_on_edge:
             ex.append(p.x); ey.append(p.y); ez.append(p.z)
         ex.append(None); ey.append(None); ez.append(None)
-    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#28566b",width=3),
+    fig.add_trace(go.Scatter3d(x=ex,y=ey,z=ez,mode="lines",line=dict(color="#354b61",width=2),
         hoverinfo="skip",showlegend=False,name="CAD edges"))
     fig.update_layout(height=650,margin=dict(l=0,r=0,b=0,t=0),showlegend=False,
-        scene=dict(xaxis_title="Width (mm)",yaxis_title="Depth (mm)",zaxis_title="Height (mm)",
-                   aspectmode="data",camera=dict(eye=dict(x=.55,y=-1.85,z=1.6),projection=dict(type="orthographic"))),
-        paper_bgcolor="rgba(0,0,0,0)")
+        scene=dict(xaxis=dict(title="Width (mm)",visible=show_axes,showbackground=False),
+                   yaxis=dict(title="Depth (mm)",visible=show_axes,showbackground=False),
+                   zaxis=dict(title="Height (mm)",visible=show_axes,showbackground=False),
+                   bgcolor="#F4F7FC",aspectmode="data",camera=dict(eye=dict(x=.65,y=-1.9,z=1.45),projection=dict(type="orthographic"))),
+        paper_bgcolor="#F4F7FC")
     return fig
 
 def export(solid,fmt):
