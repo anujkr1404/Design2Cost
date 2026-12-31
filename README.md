@@ -1,0 +1,57 @@
+# Design2Cost AI — local proof of concept
+
+A deterministic engineering demo: **vector PDF → validated dimensions and geometry → parametric 3D CAD → material quantities → indicative manufacturing cost**. This is phase one, before introducing Generative AI, agents, arbitrary CAD files, or scanned-drawing OCR.
+
+## Run locally
+
+Requires Python 3.11 or 3.12 and [uv](https://docs.astral.sh/uv/). On the first run from this directory:
+
+```bash
+uv run --locked streamlit run app.py --server.port 8502
+```
+
+Open http://localhost:8502. No API keys or online service are needed.
+
+## Test the hypothesis
+
+- Complete synthetic drawing: 120 × 80 × 40 mm, 2 mm mild steel, four 5 mm diameter holes with 15 mm X/Y edge insets. Three orthographic vector views and visible dimension labels.
+- Alternate drawing: 160 × 90 × 45 mm, 2.5 mm aluminium, four 6 mm holes. The model and cost are recalculated rather than fixed to the first sample.
+- Incomplete drawing: missing thickness, so no model or cost is generated.
+- Conflicting drawing: an actual vector hole is offset from its labeled location; the validation gate rejects it.
+
+Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation, inspect extracted evidence, change the illustrative pricing assumptions, and download STEP, STL or JSON evidence report. No automatic external data transmission.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    A[Vector PDF] --> B[PyMuPDF annotation and path extraction]
+    B --> C{3 views and hole geometry match?}
+    C -->|No| D[Request corrected or complete drawing]
+    C -->|Yes| E[CadQuery solid construction]
+    E --> F{Volume and bounds match?}
+    F -->|Yes| G[Plotly interactive mesh and CAD export]
+    F -->|No| D
+    E --> H[Material and cost engine]
+    H --> I[Cost and evidence report]
+```
+
+The parser intentionally supports the documented drawing convention only: visible WIDTH, DEPTH, HEIGHT, THICKNESS, HOLE DIAMETER, HOLE INSET X, HOLE INSET Y, HOLE COUNT and MATERIAL labels; three navy rectangular views, one blue interior wall rectangle and four teal circular base holes. A common scale is derived from the annotated width and checked against all three views, wall thickness, hole size and position. PDF paths are independently checked; labels alone cannot generate the CAD model.
+
+CAD uses a rectangular solid minus its interior and four base through-holes. The bounding box, validity and exact volume are checked against an independent formula: W×D×H − (W−2t)×(D−2t)×(H−t) − nπr²t. For geometry, all dimensions are mm. Volume / thickness approximates net sheet area; volume × density gives net weight. Waste adjusts purchased weight. Cutting length approximates a cross blank perimeter plus hole perimeters. Rates are editable example INR amounts, not actual quotes.
+
+## Technology
+
+Python, uv, PyMuPDF, CadQuery/OpenCascade, Plotly (real 3D browser interaction), Streamlit, pandas, pytest. Plotly replaces a separate PyVista integration in this demo; no LLM has been connected.
+
+## Verification
+
+```bash
+uv run --locked pytest -q
+```
+
+Automated tests cover extraction, alternate and novel dimensions, missing and contradictory data, true solid volumes and holes, cost recomputation, STEP round trip, STL export and real mesh generation.
+
+## Limits and next stage
+
+The square-corner idealized enclosure is **not manufacturing-ready**. Bend radius, flat patterns, bend allowances, corner reliefs, joining, tolerances, tooling, coating, verified supplier rates and tax are missing. Arbitrary technical drawing reconstruction is not solved by this constrained demo. After confirming the core workflow, expand format support and validated feature recognition, then integrate configurable LLMs and scoped agent tools with human review. No claims of AI accuracy, full auto reconstruction, or live quotations yet.

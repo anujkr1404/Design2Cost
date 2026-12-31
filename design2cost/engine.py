@@ -1,0 +1,74 @@
+"""Parametric solid construction, independent numeric verification and cost estimates."""
+from dataclasses import dataclass
+from pathlib import Path
+import tempfile
+import math
+import cadquery as cq
+import plotly.graph_objects as go
+from .drawing import Enclosure, DrawingError
+
+MATERIALS={"Mild steel": (7850,85), "Aluminium": (2700,260)}
+
+def construct(spec: Enclosure):
+    spec.validate()
+    w,d,h,t=spec.width,spec.depth,spec.height,spec.thickness
+    outer=cq.Workplane("XY").box(w,d,h,centered=(True,True,False))
+    cavity=cq.Workplane("XY").box(w-2*t,d-2*t,h-t+.2,centered=(True,True,False)).translate((0,0,t))
+    solid=outer.cut(cavity)
+    for x,y in spec.centers:
+        hole=cq.Workplane("XY").center(x,y).circle(spec.hole_diameter/2).extrude(t+.2)
+        solid=solid.cut(hole)
+    shape=solid.val()
+    if not shape.isValid() or len(solid.solids().vals())!=1:
+        raise DrawingError("CAD construction failed solid validity checks.")
+    bounds=shape.BoundingBox()
+    if any(abs(a-b)>1e-5 for a,b in zip((bounds.xlen,bounds.ylen,bounds.zlen),(w,d,h))):
+        raise DrawingError("CAD bounding box does not match the drawing.")
+    if not math.isclose(shape.Volume(),spec.expected_volume,rel_tol=1e-7,abs_tol=.001):
+        raise DrawingError("CAD volume disagrees with the independent geometry formula.")
+    return solid
+
+def preview(solid):
+    vertices, triangles=solid.val().tessellate(.15)
+    x,y,z=zip(*(v.toTuple() for v in vertices))
+    i,j,k=zip(*triangles)
+    fig=go.Figure(go.Mesh3d(x=list(x),y=list(y),z=list(z),i=list(i),j=list(j),k=list(k),
+        color="#2b8ca7",flatshading=True,lighting=dict(ambient=.55,diffuse=.85,specular=.5),
+        name="Parametric solid",hovertemplate="X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
+    fig.update_layout(height=470,margin=dict(l=0,r=0,b=0,t=0),
+        scene=dict(xaxis_title="Width (mm)",yaxis_title="Depth (mm)",zaxis_title="Height (mm)",
+                   aspectmode="data",camera=dict(eye=dict(x=1.3,y=-1.7,z=1.8))),
+        paper_bgcolor="rgba(0,0,0,0)")
+    return fig
+
+def export(solid,fmt):
+    if fmt not in ("step","stl"): raise ValueError("Unsupported export")
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/f"enclosure.{fmt}"
+        cq.exporters.export(solid,str(p))
+        return p.read_bytes()
+
+@dataclass(frozen=True)
+class Rates:
+    material_per_kg: float
+    laser_per_mm: float=.08
+    bend_per_operation: float=25
+    setup_labor: float=100
+    waste_pct: float=10
+
+def estimate(spec,solid,rates):
+    v=solid.val().Volume()
+    density=MATERIALS[spec.material][0]
+    net_kg=v/1e9*density
+    sheet_area=v/spec.thickness/1e6
+    waste_kg=net_kg*(1+rates.waste_pct/100)
+    # Idealized cross-blank perimeter + circular base holes; an estimate, not a cut program.
+    cutting_mm=2*(spec.width+spec.depth)+8*(spec.height-spec.thickness)+spec.hole_count*math.pi*spec.hole_diameter
+    rows=[
+        {"Operation":"Material incl. waste","Quantity":round(waste_kg,5),"Unit":"kg","Rate (INR)":rates.material_per_kg,"Cost (INR)":round(waste_kg*rates.material_per_kg,2)},
+        {"Operation":"Laser cutting estimate","Quantity":round(cutting_mm,3),"Unit":"mm","Rate (INR)":rates.laser_per_mm,"Cost (INR)":round(cutting_mm*rates.laser_per_mm,2)},
+        {"Operation":"Bending","Quantity":4,"Unit":"bends","Rate (INR)":rates.bend_per_operation,"Cost (INR)":round(4*rates.bend_per_operation,2)},
+        {"Operation":"Setup / labour","Quantity":1,"Unit":"job","Rate (INR)":rates.setup_labor,"Cost (INR)":round(rates.setup_labor,2)}
+    ]
+    return {"volume_mm3":v,"sheet_area_m2":sheet_area,"net_kg":net_kg,"material_kg":waste_kg,
+            "cutting_mm":cutting_mm,"rows":rows,"total":round(sum(r["Cost (INR)"] for r in rows),2)}
