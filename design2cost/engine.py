@@ -31,16 +31,16 @@ def construct(spec: Enclosure):
         raise DrawingError("CAD volume disagrees with the independent geometry formula.")
     return solid
 
-def edge_measurements(solid):
+def edge_measurements(solid, display_offset=0.0):
     """Read exact lengths and opening sizes from the CAD topology, not the mesh."""
     shape=solid.val()
     bounds=shape.BoundingBox()
-    face_counts={}
+    adjacent_faces={}
     cutouts={}
     for face in shape.Faces():
         for edge in face.Edges():
             key=edge.hashCode()
-            face_counts[key]=face_counts.get(key,0)+1
+            adjacent_faces.setdefault(key,[]).append(face)
         if face.geomType()!="PLANE":
             continue
         for wire in face.innerWires():
@@ -61,7 +61,8 @@ def edge_measurements(solid):
     for edge in shape.Edges():
         key=edge.hashCode()
         # Ignore single-face seams that are not a material boundary.
-        if face_counts.get(key,0)<2:
+        faces=adjacent_faces.get(key,[])
+        if len(faces)<2:
             continue
         length=edge.Length()
         if length<1e-7:
@@ -85,7 +86,18 @@ def edge_measurements(solid):
         elif label.startswith("Slotted"):
             label+=f"<br>Hovered edge length: {length:.2f} mm"
         n=max(5,min(160,math.ceil(length/1.25)+1))
-        points=[edge.positionAt(i/(n-1)).toTuple() for i in range(n)]
+        samples=[edge.positionAt(i/(n-1)) for i in range(n)]
+        # Slightly lift only the visual highlight along the adjacent face normals.
+        # Coincident lines and mesh triangles otherwise fight for the same depth pixels.
+        points=[]
+        for point in samples:
+            if display_offset:
+                normal=cq.Vector(0,0,0)
+                for face in faces:
+                    normal=normal.add(face.normalAt(point))
+                if normal.Length>1e-9:
+                    point=point.add(normal.normalized().multiply(display_offset))
+            points.append(point.toTuple())
         results.append((points,label))
     return results
 
@@ -97,12 +109,12 @@ def preview(solid, show_axes=True, show_measurements=False):
     color, independent of their shape, and the real solid is not altered.
     """
     shape=solid.val()
-    vertices, triangles=shape.tessellate(.08, .06)
+    vertices, triangles=shape.tessellate(.025, .035)
     points=[v.toTuple() for v in vertices]
     x,y,z=zip(*points)
     i,j,k=zip(*triangles)
-    light=(-.32,-.60,.73)
-    bright, dark=(220,222,225),(91,96,102)
+    light=(-.38,-.30,.875)
+    bright, dark=(235,237,240),(75,80,87)
     colors=[]
     for ia,ib,ic in triangles:
         a,b,c=points[ia],points[ib],points[ic]
@@ -118,12 +130,12 @@ def preview(solid, show_axes=True, show_measurements=False):
         name="Validated CAD solid",hoverinfo="skip" if show_measurements else None,hovertemplate=None if show_measurements else "X %{x:.1f} mm<br>Y %{y:.1f} mm<br>Z %{z:.1f} mm<extra></extra>"))
     if show_measurements:
         mx,my,mz,labels=[],[],[],[]
-        for points,label in edge_measurements(solid):
+        for points,label in edge_measurements(solid,display_offset=.12):
             for xx,yy,zz in points:
                 mx.append(xx); my.append(yy); mz.append(zz); labels.append(label)
             mx.append(None); my.append(None); mz.append(None); labels.append("")
         fig.add_trace(go.Scatter3d(x=mx,y=my,z=mz,mode="lines+markers",
-            line=dict(color="#7FA9C7",width=2),marker=dict(color="#7FA9C7",size=2.5,opacity=.65),
+            line=dict(color="#267AB7",width=2.5),marker=dict(color="#267AB7",size=1.3,opacity=1),
             text=labels,hovertemplate="%{text}<extra></extra>",name="CAD edge measurements",
             hoverlabel=dict(bgcolor="#14263F",font=dict(color="#FFFFFF",size=14))))
     axis=dict(visible=show_axes,showspikes=False,showbackground=False,gridcolor="#405269",zerolinecolor="#8496AB",tickfont=dict(color="#CFD9E5"),title=dict(font=dict(color="#E2EAF4")))
