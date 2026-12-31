@@ -110,7 +110,7 @@ If a required drawing annotation is missing or conflicts with actual vector geom
 | Missing material label (test) | MATERIAL absent: corrected drawing required |
 | Missing bending rate (test) | Geometry valid, rate blank, known subtotal ₹285.63; full total withheld |
 
-All source PDFs are included in `data/`. The missing bending rate scenario reuses the valid bracket and loads a separate JSON rate preset. The generator `generate_samples.py` recreates these synthetic files.
+All source PDFs are included in `data/`. The missing bending rate scenario reuses the valid bracket and loads a separate JSON rate preset.
 
 ## Architecture and data flow
 
@@ -184,7 +184,6 @@ Design2Cost/
 ├── data/                   # Synthetic vector PDFs and rate preset
 ├── docs/screenshots/       # Actual local dashboard captures
 ├── tests/                  # Geometry, cost and UI regressions
-├── generate_samples.py
 ├── .streamlit/config.toml   # Theme
 ├── pyproject.toml
 └── uv.lock
