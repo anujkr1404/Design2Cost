@@ -18,6 +18,11 @@ Open http://localhost:8502. No API keys or online service are needed.
 - Alternate drawing: 160 × 90 × 45 mm, 2.5 mm aluminium, four 6 mm holes. The model and cost are recalculated rather than fixed to the first sample.
 - Incomplete drawing: missing thickness, so no model or cost is generated.
 - Conflicting drawing: an actual vector hole is offset from its labeled location; the validation gate rejects it.
+- **Unknown material (test)**: complete bracket PDF with a material grade absent from the catalog. CAD and feature measurements still work; weight and total remain unknown. Enter a density and price in section 5 to complete the illustrative estimate.
+- **Missing slot length (test)**: bracket PDF omits SLOT LENGTH; CAD and cost are blocked.
+- **Missing material label (test)**: bracket PDF omits MATERIAL; the app requests a corrected drawing.
+- **Missing bending rate (test)**: complete original bracket with the separate incomplete process-rate JSON preset. CAD and the one-bend count are valid; known subtotal ₹285.63, but no total until the user supplies a bend rate. Enter ₹25/bend for the original illustrative ₹310.63. Switching to the normal sample does not inherit the intentionally blank rate.
+
 
 Select the sample or upload a compatible one-page PDF. Rotate and zoom the real CAD tessellation. Enable **Hover to measure edges and cutouts** in the CAD section and hover over a highlighted edge for its actual CAD length or a circular hole's diameter and radius, or a slot's overall length, width and end radius. All dimensions are in millimeters; values come from exact solid topology, not screen pixels. Disable the overlay for an uncluttered preview. Inspect extracted evidence, edit the material and manufacturing rate catalogs in section 5, and download STEP, STL or JSON evidence report. No automatic external data transmission.
 

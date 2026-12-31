@@ -1,0 +1,20 @@
+[
+  {
+    "Operation": "Laser cutting estimate",
+    "Unit": "mm",
+    "Rate (INR)": 0.08,
+    "Rate source": "Illustrative demo"
+  },
+  {
+    "Operation": "Bending",
+    "Unit": "bend",
+    "Rate (INR)": null,
+    "Rate source": "Missing \u2014 supply shop rate"
+  },
+  {
+    "Operation": "Setup / labour",
+    "Unit": "job",
+    "Rate (INR)": 100.0,
+    "Rate source": "Illustrative demo"
+  }
+]

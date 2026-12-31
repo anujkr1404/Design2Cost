@@ -19,8 +19,8 @@ st.markdown("""<style>
 st.info("DEMO • deterministic CAD and cost calculations. No LLM or supplier APIs. Supported format: labeled orthographic vector PDFs for open-top enclosures and L-shaped motor mounting brackets.")
 with st.sidebar:
     st.header("1 · Input drawing")
-    choice=st.radio("Source",["Motor mount bracket","Complete sample","Alternate sample","Incomplete sample","Conflicting geometry sample","Upload PDF"])
-    mapping={"Motor mount bracket":"motor_mount_bracket.pdf","Complete sample":"enclosure_complete.pdf","Alternate sample":"enclosure_alternate.pdf","Incomplete sample":"enclosure_incomplete.pdf","Conflicting geometry sample":"enclosure_conflicting.pdf"}
+    choice=st.radio("Source",["Motor mount bracket","Complete sample","Alternate sample","Incomplete sample","Conflicting geometry sample","Unknown material (test)","Missing slot length (test)","Missing material label (test)","Missing bending rate (test)","Upload PDF"])
+    mapping={"Motor mount bracket":"motor_mount_bracket.pdf","Complete sample":"enclosure_complete.pdf","Alternate sample":"enclosure_alternate.pdf","Incomplete sample":"enclosure_incomplete.pdf","Conflicting geometry sample":"enclosure_conflicting.pdf","Unknown material (test)":"bracket_unknown_material.pdf","Missing slot length (test)":"bracket_missing_slot_length.pdf","Missing material label (test)":"bracket_missing_material.pdf","Missing bending rate (test)":"motor_mount_bracket.pdf"}
     if choice=="Upload PDF":
         upload=st.file_uploader("Single-page vector PDF",type=["pdf"],max_upload_size=10)
         if upload is None: st.stop()
@@ -30,6 +30,18 @@ with st.sidebar:
         filename=mapping[choice]
         content=(ROOT/"data"/filename).read_bytes()
     st.download_button("Download input PDF",content,filename,mime="application/pdf")
+    scenarios={
+        "Incomplete sample":"Missing thickness: block CAD and cost.",
+        "Conflicting geometry sample":"Conflicting hole placement: block CAD and cost.",
+        "Unknown material (test)":"Valid drawing with a material absent from the rate catalog: CAD works; weight and total are unknown until density and price are entered.",
+        "Missing slot length (test)":"Missing a required slot dimension: block CAD and cost.",
+        "Missing material label (test)":"Missing material specification: request a corrected drawing.",
+        "Missing bending rate (test)":"Valid CAD and bend count, but bending price is blank. Enter a rate in section 5 to complete the estimate."
+    }
+    if choice in scenarios:
+        st.info("TEST CASE: "+scenarios[choice])
+    if choice=="Missing bending rate (test)":
+        st.download_button("Download incomplete rate sample",(ROOT/"data"/"rates_missing_bending.json").read_bytes(),"rates_missing_bending.json",mime="application/json")
     st.caption("Only the documented drawing convention is supported. Missing or inconsistent geometry blocks generation.")
 try:
     spec,evidence=read_design(content)
@@ -81,7 +93,9 @@ with st.expander("Edit material and manufacturing rate tables",expanded=True):
                        PRICE:st.column_config.NumberColumn(PRICE,min_value=0.,format="%.2f")})
     st.markdown("**Manufacturing process rates**")
     st.caption("Rates follow the stated unit. Additional processes such as welding, coating and fasteners are not inferred by this demo.")
-    process_table=st.data_editor(pd.DataFrame(PROCESS_DEFAULTS),hide_index=True,width="stretch",key="process_catalog",
+    missing_bend_test=choice=="Missing bending rate (test)"
+    process_defaults=json.loads((ROOT/"data"/"rates_missing_bending.json").read_text()) if missing_bend_test else PROCESS_DEFAULTS
+    process_table=st.data_editor(pd.DataFrame(process_defaults),hide_index=True,width="stretch",key="process_catalog_missing_bend" if missing_bend_test else "process_catalog",
         disabled=[OPERATION,UNIT],column_config={RATE:st.column_config.NumberColumn(RATE,min_value=0.,format="%.2f")})
     st.caption("An explicit zero is allowed for a waived operation. Clear a rate to mark it unknown. Replace the sample source with your supplier or shop-rate reference. Edits apply to this browser session.")
 material_rows=material_table.to_dict("records")
